@@ -16,7 +16,7 @@
   <div class="wrap nav-in">
     <a class="brand" href="index.html"><span class="brand-mark">DA</span>Damir Ashinov</a>
     <nav class="nav-links" aria-label="Site">
-      <a href="index.html#traffic">Traffic</a><a href="index.html#projects">Projects</a><a href="index.html#experience">Experience</a>
+      <a href="index.html#projects">Projects</a><a href="index.html#experience">Experience</a>
       <a class="nav-cta" href="assets/Damir-Ashinov-Resume.pdf" target="_blank" rel="noopener">Résumé</a>
     </nav>
   </div>
@@ -25,33 +25,118 @@
   <section class="page-hero">
     <a class="back" href="index.html#projects">← All projects</a>
     <h1 class="page-title">HillPark</h1>
-    <ul class="facts"><li>INEG 22203 Computing Methods II</li><li>Fall 2026</li><li>Team: Ryan Allen, Damir Ashinov, Sam Brown</li><li>Java 21 · Vaadin 24 · OR-Tools · SMILE · Tablesaw</li></ul>
+    <ul class="facts"><li>INEG 22203 Computing Methods II</li><li>Fall 2026</li><li>Java 21 · Vaadin 24 · OR-Tools · SMILE · Tablesaw</li></ul>
+    <p class="team">Team: Damir Ashinov · Ryan Allen (<a href="https://ryanallen2004.github.io/">ePortfolio</a>, <a href="https://github.com/RyanAllen2004">GitHub</a>) · Sam Brown (<a href="https://sambrown1244.github.io/">ePortfolio</a>, <a href="https://github.com/sambrown1244">GitHub</a>)</p>
+    <nav class="toc" aria-label="On this page">
+      <a href="#summary">1. Summary &amp; skills</a><a href="#process">2. Development process</a><a href="#features">3. Key features</a><a href="#reflection">4. Reflection</a>
+    </nav>
   </section>
   <article class="prose">
-    <p class="lede">UARK parking that fits your class schedule. Enter your permit and your classes, and HillPark ranks the lots you're allowed to use by walking time, driving time and traffic, then plans your whole week.</p>
-    <p class="callout"><b>My part:</b> the data HillPark runs on. I built the dataset of 110 lots and garages with their permit rules, and the traffic logger whose readings train HillPark's forecast. Ryan led the application code.</p>
-    <figure><img src="assets/hillpark-plan.jpg" alt="HillPark's week plan: a tab per class day, a campus map with the walking route, and ranked lot cards" loading="lazy"><figcaption>A week's plan: one tab per class day, the walking route from the best lot, and ranked alternatives.</figcaption></figure>
+    <p class="lede">Where should I park for my classes? Enter your permit and your classes, and HillPark ranks the lots you're allowed to use by walking time, driving time and traffic, then plans your whole week. It's built on real occupancy data from UARK Transit &amp; Parking: hourly counts for the lots they monitor this semester.</p>
+    <p class="callout"><b>Team:</b> the three of us wrote HillPark together and split the code about evenly, from the data loading and scoring to the optimization models and the interface. I also brought in the TomTom traffic data the forecast learns from.</p>
+    <figure><img src="assets/hillpark-plan.jpg" alt="HillPark showing Tuesday of the example week: park at Lot 209, be parked by 10:38 am, and the walking route on the campus map" loading="lazy"><figcaption>The final app on the example week: one tab per class day, when to be parked, open spots, traffic, and the walk to each class on the map.</figcaption></figure>
 
-    <h2>The problem</h2>
-    <p>The university sells about 21,000 car permits for roughly 14,600 spaces. Picking the wrong lot means circling, a long walk across campus, or sitting in traffic on Razorback Road. HillPark turns the question "where should I park?" into one clear answer per class day.</p>
+    <!-- 1 -->
+    <h2 id="summary">1. Project summary &amp; skills used</h2>
+    <h3 class="h3">The problem</h3>
+    <p>The university sells about 21,000 car permits for roughly 14,600 spaces. A permit tells you where you're <em>allowed</em> to park, not where you <em>should</em>. Picking the wrong lot means circling, a long walk across campus, or sitting in traffic on Razorback Road. HillPark turns "where should I park?" into one clear answer per class day.</p>
 
-    <h2>Picking lots for the week with OR-Tools</h2>
-    <p>Parking in one lot all week is simple, but two lots can be much better if your Tuesday and Thursday classes are across campus. HillPark solves a small integer program to choose the best one to three lots:</p>
+    <h3 class="h3">What the system does</h3>
+    <ul>
+      <li>Ranks the lots your permit allows by walking time on the real footpath network, plus driving and traffic delay if you say where you're coming from.</li>
+      <li>Estimates how full each lot will be when you arrive, from real counts where Transit &amp; Parking has them.</li>
+      <li>Checks park &amp; ride from Lot 500, and whether a bus from home would work.</li>
+      <li>Picks the best one, two or three lots for your whole week with an integer program.</li>
+      <li>Reads your classes from a screenshot of your schedule, shows everything on an interactive campus map, and has a dark mode.</li>
+      <li>A second page for Transit &amp; Parking moves extra cars out of lots that are too full.</li>
+    </ul>
+
+    <h3 class="h3">The data</h3>
+    <ul>
+      <li>Road speeds from the TomTom Traffic API on 12 roads into campus, Sep 28 to Oct 13, 2026.</li>
+      <li>110 lots and garages with their permit rules, and 217 campus buildings, from the university's campus map.</li>
+      <li>Streets and footpaths from OpenStreetMap, hourly lot counts from Transit &amp; Parking, and Razorback Transit's bus timetable.</li>
+    </ul>
+
+    <h3 class="h3">The industrial engineering concept</h3>
+    <p>Choosing lots for a week is a <b>facility location problem</b>: class days are the customers, lots are the facilities, and you "open" the few lots that serve the week at the lowest total cost. That's the p-median model. The overflow page is a <b>transportation model</b>, and the traffic forecast is <b>predictive analytics</b> feeding a cost into the optimization. Together it's a decision-support system.</p>
+
+    <h3 class="h3">Skills I practiced</h3>
+    <ul>
+      <li><b>File input and collections.</b> At startup HillPark reads lots, buildings, traffic readings and bus trips from JSON, CSV and GTFS files into lists and lookup maps, using records such as <code>TrafficPoint</code> and <code>ClassMeeting</code>.</li>
+      <li><b>Custom classes and inheritance.</b> One <code>TrafficForecast</code> interface has two implementations (half-hour averages and the machine-learning grid), so the scoring code doesn't care which is behind it. The page extends Vaadin's <code>VerticalLayout</code> and the map extends <code>Div</code>.</li>
+      <li><b>External libraries.</b> Tablesaw, SMILE, Google OR-Tools and Vaadin.</li>
+      <li><b>GitHub workflow.</b> One shared repo for the three of us: committing, pulling and merging each other's work as the app grew.</li>
+    </ul>
+
+    <!-- 2 -->
+    <h2 id="process">2. Development process</h2>
+    <h3 class="h3">The original idea</h3>
+    <p>HillPark grew out of the operations research project Ryan and I were doing on campus parking. We already had parking and traffic data from that model, and we realized the same data could help one student decide where to park, not just help the university decide which permits each lot should take.</p>
+
+    <h3 class="h3">How the scope changed</h3>
+    <p>Our proposal had two main functions: a lot picker built as a p-median model in OR-Tools, and a traffic forecast with gradient boosting and random forest. The feedback asked where the traffic would come from, how walking distance would be measured, and whether sending everyone to the same lot would just fill it. We answered with a saved traffic log, walking routes on the real footpath network, a penalty for lots likely to be full, and an overflow model that moves extra cars to lots with room. We had a plain version working end to end by our November 20 progress report, then built the full interface, which ended up bigger than planned: the map, park &amp; ride and bus-from-home checks, schedule screenshots and dark mode.</p>
+
+    <h3 class="h3">Roadblocks and how we got past them</h3>
+    <ul>
+      <li><b>Bad traffic readings.</b> Some readings came back with errors or road-closure flags. We kept them in the raw file and filter them out when the app loads.</li>
+      <li><b>How full a lot gets.</b> At first we had no occupancy data, only estimates. We requested and worked with hourly occupancy data from UARK Transit &amp; Parking, then cleaned it: we dropped lots with too few monitored spaces and matched their lot names to the campus map. That let the app use real counts instead of estimates wherever they exist, and it says on screen which one it used.</li>
+      <li><b>Build and repo problems.</b> A build-file change once dropped Tablesaw and OR-Tools, and a <code>.gitignore</code> rule meant for data files also hid a Java package. We fixed the build file and narrowed the rule.</li>
+    </ul>
+
+    <h3 class="h3">Did it match my expectations?</h3>
+    <p>The core idea stayed the same, but the results surprised me. I expected the traffic forecast to be the strongest part. With about two weeks of data it explains about half the variation (R² 0.52): useful, not perfect, and the app says so. The week plan mattered more than I expected: in our example week, two lots beat one by 7%.</p>
+
+    <!-- 3 -->
+    <h2 id="features">3. Key features &amp; highlights</h2>
+    <h3 class="h3">Picking lots for the week with OR-Tools</h3>
+    <p><b>What it does.</b> Every allowed lot gets a score in minutes for each class day: walk + drive + weighted traffic delay + a penalty if it's likely full. A small integer program then chooses the best one to three lots:</p>
     <div class="formula">minimize   Σ c[d][l] · x[d][l]          total score for the week
 subject to Σ x[d][l] = 1   for each day     park somewhere each class day
            x[d][l] ≤ y[l]                 only in lots you picked
            Σ y[l] ≤ K                      at most K lots</div>
-    <p>It's the p-median facility-location model, with class days as customers and lots as facilities, solved with SCIP and checked against brute force in the tests. In the example week, two lots beat one by 16%.</p>
-    <figure><img src="assets/hillpark-your-week.jpg" alt="The Your week tab comparing one, two and three lots" loading="lazy"><figcaption>The "Your week" tab compares one, two and three lots.</figcaption></figure>
+    <p><b>Why it matters.</b> The best lot for one day is easy; the best split across a week isn't. In our example week with a commuter permit, Lot 209 all week scores 148. Lot 446 on Monday, Wednesday and Friday plus Lot 209 on Tuesday and Thursday scores 7% better. It's solved with SCIP through OR-Tools, with CBC and CP-SAT as fallbacks.</p>
+    <figure><img src="assets/hillpark-your-week.jpg" alt="Top lots, the park and ride option, the reasons behind the pick, and the week plan" loading="lazy"><figcaption>Under each day: the top lots, the park &amp; ride option, "Why this lot?", and the week plan (Lot 209 all week, or Lots 446 and 209 for 7% better).</figcaption></figure>
 
-    <h2>Forecasting traffic with SMILE</h2>
-    <p>HillPark predicts how slow each road into campus will be from its location, road type, normal speed, day of week and time of day. Random forest and gradient boosting models are trained on the TomTom log and tested on the newest 20% of readings, days the models never saw.</p>
-    <p>Gradient boosting scored R² = 0.51 and random forest 0.50, against 0.32 for plain half-hour averages.</p>
-    <figure><img src="assets/hillpark-model-check.jpg" alt="Model check: gradient boosting, random forest and averages on held-out data" loading="lazy"><figcaption>Held-out check: both machine-learning models beat simple averages.</figcaption></figure>
+    <h3 class="h3">Forecasting traffic with SMILE</h3>
+    <p><b>What it does.</b> On startup HillPark loads the traffic log and trains a random forest and gradient boosting to predict each road's speed as a share of free-flow, from location, road class, normal speed, day of week and time. The log is sorted by time: the oldest 80% (6,398 readings) trains, and the newest 20% (1,600 readings, from Oct 10) tests.</p>
+    <div class="formula">// time-ordered split: train on the past, test on the future (excerpt from TrafficModels)
+int cut = (int) Math.round(n * (1 - TEST_SHARE));   // TEST_SHARE = 0.2
+Table train = log.inRange(0, cut);                   // oldest 80%
+Table test  = log.inRange(cut, n);                   // newest 20%
+double[] gbPred = gradientBoosting(frame(train)).predict(frame(test));
+// keep whichever model has the lowest error on the unseen days
+TrafficModelChoice best = checks.stream()
+        .min(Comparator.comparingDouble(ModelCheck::mse)).orElseThrow().model();</div>
+    <table class="results">
+      <thead><tr><th>Forecast</th><th class="num">Test MSE</th><th class="num">R²</th></tr></thead>
+      <tbody>
+        <tr><td>Half-hour averages (Tablesaw)</td><td class="num">0.0115</td><td class="num">0.32</td></tr>
+        <tr><td>Random forest (SMILE, 300 trees)</td><td class="num">0.0083</td><td class="num">0.51</td></tr>
+        <tr class="best"><td>Gradient boosting (SMILE, used)</td><td class="num">0.0082</td><td class="num">0.52</td></tr>
+      </tbody>
+    </table>
+    <p><b>Why it matters.</b> A random split would let a model peek at test days and look better than it is; splitting by time asks whether it can predict days it has never seen. Both models beat plain averages, so HillPark uses gradient boosting, and because it retrains on every start, a longer log improves it with no code changes.</p>
+    <figure><img src="assets/hillpark-model-check.jpg" alt="Model check: gradient boosting, random forest and averages on held-out data" loading="lazy"><figcaption>The model check on the app's Transit &amp; Parking page: both SMILE models beat simple averages on days they never saw.</figcaption></figure>
 
-    <h2>Real permit rules and park &amp; ride</h2>
-    <p>HillPark only suggests lots your permit allows, following the 2026–27 Transit &amp; Parking rules. It also finds the latest Razorback Transit bus from the Economy lot that gets you to your first class on time, and compares it with driving.</p>
-    <figure><img src="assets/hillpark-park-and-ride-map.jpg" alt="Park and ride from Lot 500 on the Route 500 Express" loading="lazy"><figcaption>Park &amp; ride: Lot 500, the Route 500 Express, and the walk to class.</figcaption></figure>
+    <h3 class="h3">Real permit rules and park &amp; ride</h3>
+    <p><b>What it does.</b> HillPark only suggests lots your permit allows, following the 2026–27 Transit &amp; Parking rules. It finds the latest Razorback Transit bus from Lot 500 that gets you to your first class on time, and compares it with driving. <b>Why it matters.</b> A recommendation you're not allowed to use is worse than none, and the bus is often the real answer for commuters.</p>
+
+    <h3 class="h3">The overflow model for Transit &amp; Parking</h3>
+    <p><b>What it does.</b> At a chosen hour, an integer transportation model finds lots above a target occupancy and moves whole cars to the nearest lots with room. At 11 am with an 85% target, Garland Avenue Garage is 17 cars over and Lot 441 is 1 over; the model moves 18 cars, 15 to Stadium Drive Garage, 2 to Lot 326 and 1 to Lot 438. <b>Why it matters.</b> It answers our proposal feedback: if everyone goes to the "best" lot, where should the extra cars go?</p>
+    <figure><img src="assets/hillpark-overflow.jpg" alt="The Transit and Parking page: the overflow model moving 18 cars at 11 am with an 85 percent target" loading="lazy"><figcaption>The Transit &amp; Parking page after running the overflow model for 11 am on an average weekday.</figcaption></figure>
+
+    <!-- 4 -->
+    <h2 id="reflection">4. Reflection</h2>
+    <h3 class="h3">What I learned</h3>
+    <p>This was the biggest program I've worked on, and it taught me why object-oriented design matters. Small records like a class meeting or a scored lot carried data cleanly between parts of the app, and the <code>TrafficForecast</code> interface let us swap plain averages for a machine-learning model without touching the scoring code. I also learned how an IE model like the p-median turns into real code: variables, constraints and an objective in OR-Tools, solved in a fraction of a second.</p>
+    <p>On debugging and testing, I learned to be honest about results. Splitting the test data by time gave lower scores than a random split would, but real ones, and the app shows when a number is an estimate.</p>
+    <h3 class="h3">What I'm proud of</h3>
+    <p>I'm proud that HillPark works end to end on real campus data and gives a student an actual answer for their week. For my own part, I'm proud that the traffic delays it shows come from real readings on the roads students actually drive.</p>
+    <h3 class="h3">How I grew</h3>
+    <p>As a teammate, I learned to split the work so each of us owned a piece, and to hand my piece off in a form the others could use without asking. As a problem-solver, I got better at asking "is this number honest?" before "is this number good?"</p>
+    <h3 class="h3">What I'm more confident about now</h3>
+    <p>Reading and writing Java that uses Tablesaw, SMILE and OR-Tools, setting up an optimization model in code, and working in a shared GitHub repo with a team.</p>
   </article>
 </main>
 <footer class="foot">
