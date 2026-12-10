@@ -49,7 +49,7 @@
     <p>Spaces and permits by type came from a Transit &amp; Parking workbook we requested. Walking distances are shortest paths on the OpenStreetMap campus walking network, from each lot to each destination. Student demand is split by class seat-hours in each building from the public schedule of classes, and faculty and staff demand by office floor area. The busiest hour, late morning on weekdays, was confirmed by both the Transit &amp; Parking hourly data and our own TomTom traffic log.</p>
 
     <h2>What we found</h2>
-    <figure><img src="assets/permit-by-type.jpg" alt="Bar chart of average walk by permit type for today's labels, the p-median plan and the p-center plan" loading="lazy"><figcaption>Average walk by permit type: today, the p-median plan and the p-center plan, with at most 5 lots changed.</figcaption></figure>
+    <figure><img src="permit-by-type.jpg" alt="Bar chart of average walk by permit type for today's labels, the p-median plan and the p-center plan" loading="lazy"><figcaption>Average walk by permit type: today, the p-median plan and the p-center plan, with at most 5 lots changed.</figcaption></figure>
     <ul>
       <li><b>Five lots are enough.</b> Changing Lots 124, 125, 140, 150 and 300 cuts the average walk from 16.11 to 15.78 minutes. Lot 300 alone gives half the saving and matters in every case we tested.</li>
       <li><b>Relabelling moves walking more than it removes it.</b> Commuters walk about 2 minutes less and faculty and staff about 2 minutes more, because no new spaces are added.</li>
@@ -58,7 +58,7 @@
     </ul>
 
     <h2>Extensions</h2>
-    <figure><img src="assets/permit-garage.jpg" alt="Bar chart of average walk by permit type today, with the new garage, and with the garage plus five relabelled lots" loading="lazy"><figcaption>Average walk with the planned Razorback Road garage.</figcaption></figure>
+    <figure><img src="permit-garage.jpg" alt="Bar chart of average walk by permit type today, with the new garage, and with the garage plus five relabelled lots" loading="lazy"><figcaption>Average walk with the planned Razorback Road garage.</figcaption></figure>
     <p><b>The Razorback Road garage.</b> We added the planned garage (up to 1,700 spaces, on the site of Lots 214 and 215) as a new site and let the model pick its type. It should be a Commuter garage: that lowers the walk for both types at once. As a Faculty/Staff garage it would be only 4% full while displaced commuters run out of spaces. During construction, with both lots closed and the garage not yet open, a slack variable shows that 3.3% of cars at the peak would have no space, whatever the labels.</p>
     <p><b>Time of day.</b> We repeated the model for every hour from 8 am to 4 pm, with each lot keeping one type all day. The model grew seven times larger, but it picked the same five lots as the busiest-hour plan, so the simpler model is enough for planning.</p>
     <p><b>Driving delay.</b> Adding each lot's measured TomTom delay to its distance changed nothing. Every lot is full at the peak, so the same number of cars use each road whatever the labels.</p>
