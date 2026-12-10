@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Campus Parking Permit Model | Damir Ashinov</title>
-<meta name="description" content="An operations research model for zone-based parking permit allocation at the University of Arkansas, built on a 110-lot dataset and live traffic data.">
+<meta name="description" content="A facility location model in AMPL/CPLEX that decides which permit type each University of Arkansas parking lot should get, to cut walking from lot to class.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%239d2235'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='700' font-size='15' text-anchor='middle' fill='white'%3EDA%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,32 +24,47 @@
 <main class="wrap">
   <section class="page-hero">
     <a class="back" href="index.html#projects">← All projects</a>
-    <h1 class="page-title">Campus parking permit model</h1>
-    <ul class="facts"><li>INEG 26103 Introduction to Operations Research</li><li>Fall 2026</li><li>Team: <a href="https://github.com/RyanAllen2004">Ryan Allen</a>, Damir Ashinov</li><li>Mixed-integer programming · AMPL / CPLEX</li></ul>
+    <h1 class="page-title">Which permit type should each campus lot get?</h1>
+    <ul class="facts"><li>INEG 26103 Introduction to Operations Research</li><li>Fall 2026</li><li>Team: Ryan Allen (<a href="https://ryanallen2004.github.io/">ePortfolio</a>, <a href="https://github.com/RyanAllen2004">GitHub</a>) · Damir Ashinov</li><li>Mixed-integer programming · AMPL / CPLEX</li></ul>
   </section>
   <article class="prose">
-    <p class="lede">The University of Arkansas sells about 1.44 car permits for every parking space. We're building a model that decides which permit types each lot should serve, and where each group of drivers should park, to cut walking without sending everyone down the same road.</p>
-    <p class="callout"><b>My part:</b> the dataset. I mapped all 110 lots and 4 garages, estimated each lot's spaces, collected the traffic data, built the interactive campus map, and handled the data requests to Transit &amp; Parking. Ryan and I share the model.</p>
-    <figure><img src="assets/campus-map.jpg" alt="Interactive campus map with every lot shaded in UARK's permit colors" loading="lazy"><figcaption>The interactive campus map I built: 110 lots and 4 garages in UARK's official permit colors, plus walking and driving routes.</figcaption></figure>
+    <p class="lede">UARK Transit &amp; Parking gives each surface lot a permit type. 43 lots on campus could carry either Commuter or Faculty/Staff permits. We built a facility location model that decides which type each of those lots should get, so drivers walk as little as possible from where they park to where they're going.</p>
+    <p class="callout"><b>My part:</b> the data. I mapped the campus lots, built the walking distances from every lot to every destination on OpenStreetMap paths, collected the TomTom traffic data, and turned the Transit &amp; Parking workbook into model tables. Ryan chose the problem and led the outreach to Transit &amp; Parking. We wrote the formulation and ran the experiments together.</p>
 
-    <h2>Why it matters</h2>
-    <p>Campus has 14,632 parking spaces. In a 2024 campus survey with more than 5,000 responses, 87.4% of people said they were unsatisfied with parking, and the top complaints were congestion and the walk from parking to class. The university has said it's considering zone-based permits. Our model asks what the best zones would be.</p>
+    <h2>The problem</h2>
+    <p>Changing a lot's type adds no spaces. It only changes who parks close and who parks far. Garages, Lot 500 (the only Economy lot), and resident, reserved and pay lots stay as they are. On a weekday, Commuter permits may park in Commuter and Economy lots, and Faculty/Staff permits in any of the three.</p>
 
     <h2>The model</h2>
+    <p>We built it from the three facility location models in the course. The lots are the candidate sites and 19 groups of campus buildings are the demand nodes. The one difference from class is what gets decided at each site: every lot already exists, so instead of whether to open it, we decide which permit type it gets.</p>
     <ul>
-      <li><b>Decisions:</b> which permit type each lot serves (Commuter, Faculty/Staff or Economy; Resident and Reserved lots stay fixed), and how many people from each group park in each lot.</li>
-      <li><b>Objective:</b> minimize total weighted walking distance from lots to buildings.</li>
-      <li><b>Constraints:</b> everyone gets a place to park; no lot is overfilled, allowing for the fact that not every permit holder is on campus at once; people only park where their permit allows; one permit type per lot.</li>
-      <li><b>Extension:</b> a rush-hour capacity limit on each access road, so the model can't shorten walks by creating a traffic jam.</li>
+      <li><b>Decisions:</b> the permit type of each of the 43 lots (binary), and how many cars of each group (one permit type going to one destination) park in each lot.</li>
+      <li><b>Objective (p-median):</b> minimize total walking distance, weighted by the cars at the busiest hour.</li>
+      <li><b>Constraints:</b> every car is parked, no lot holds more than its spaces, cars park only where their permit allows, one type per lot, and at most <i>p</i> lots change type, so the plan is easy to put in place.</li>
+      <li><b>p-center version:</b> make the worse of the Commuter and Faculty/Staff average walks as small as possible.</li>
+      <li><b>Set covering version:</b> every destination has a lot commuters may use within a set radius.</li>
+    </ul>
+    <p>The base model has 2,322 variables (86 binary) and solves in under a second in AMPL with CPLEX.</p>
+
+    <h2>The data</h2>
+    <p>Spaces and permits by type came from a Transit &amp; Parking workbook we requested. Walking distances are shortest paths on the OpenStreetMap campus walking network, from each lot to each destination. Student demand is split by class seat-hours in each building from the public schedule of classes, and faculty and staff demand by office floor area. The busiest hour, late morning on weekdays, was confirmed by both the Transit &amp; Parking hourly data and our own TomTom traffic log.</p>
+
+    <h2>What we found</h2>
+    <figure><img src="assets/permit-by-type.jpg" alt="Bar chart of average walk by permit type for today's labels, the p-median plan and the p-center plan" loading="lazy"><figcaption>Average walk by permit type: today, the p-median plan and the p-center plan, with at most 5 lots changed.</figcaption></figure>
+    <ul>
+      <li><b>Five lots are enough.</b> Changing Lots 124, 125, 140, 150 and 300 cuts the average walk from 16.11 to 15.78 minutes. Lot 300 alone gives half the saving and matters in every case we tested.</li>
+      <li><b>Relabelling moves walking more than it removes it.</b> Commuters walk about 2 minutes less and faculty and staff about 2 minutes more, because no new spaces are added.</li>
+      <li><b>The p-center plan treats both types evenly.</b> Both average 12.5 minutes, against a gap of almost nine minutes today, and it costs only 0.25% more total walking.</li>
+      <li><b>Set covering:</b> today the farthest destination is 1,150 m from a lot commuters may use. Relabelling can bring that down to about 825 m.</li>
     </ul>
 
-    <h2>Building the dataset</h2>
-    <p>No one publishes how many spaces each lot has, so we built it. I pulled the outline and permit rules of every lot from the university's campus map data, estimated spaces from paved area, and calibrated the estimates so the surface lots add up to the official 10,181. The garages hold 4,451 more, from the university's 2023 garage study.</p>
-    <p>Cross-checking against the printed parking map settled 8 lots we couldn't read and turned up 37 lots our first inventory had missed.</p>
-    <p>For traffic, I collected 40 years of daily counts from 103 ArDOT stations around campus and set up the logger that records live road speeds every 30 minutes. It's the same data behind the map on <a href="index.html#traffic">my homepage</a>.</p>
+    <h2>Extensions</h2>
+    <figure><img src="assets/permit-garage.jpg" alt="Bar chart of average walk by permit type today, with the new garage, and with the garage plus five relabelled lots" loading="lazy"><figcaption>Average walk with the planned Razorback Road garage.</figcaption></figure>
+    <p><b>The Razorback Road garage.</b> We added the planned garage (up to 1,700 spaces, on the site of Lots 214 and 215) as a new site and let the model pick its type. It should be a Commuter garage: that lowers the walk for both types at once. As a Faculty/Staff garage it would be only 4% full while displaced commuters run out of spaces. During construction, with both lots closed and the garage not yet open, a slack variable shows that 3.3% of cars at the peak would have no space, whatever the labels.</p>
+    <p><b>Time of day.</b> We repeated the model for every hour from 8 am to 4 pm, with each lot keeping one type all day. The model grew seven times larger, but it picked the same five lots as the busiest-hour plan, so the simpler model is enough for planning.</p>
+    <p><b>Driving delay.</b> Adding each lot's measured TomTom delay to its distance changed nothing. Every lot is full at the peak, so the same number of cars use each road whatever the labels.</p>
 
-    <h2>Status</h2>
-    <p>The model was approved at the October milestone. Next come the experiments: today's layout against the optimized one, a tradeoff between student and faculty walking, sensitivity to the space estimates, and a what-if for the planned 1,700-space Razorback Road garage. Results arrive in December.</p>
+    <h2>What I learned</h2>
+    <p>We started too big. Our first model tried to include traffic, fairness rules and the garage all at once, and it was hard to check or explain. Going back to the three course models and adding only the extensions the results asked for gave us a model we could explain line by line. The data also took much longer than the model: getting the space and permit counts, building the walking distances and deciding where students and staff are going was most of the project.</p>
   </article>
 </main>
 <footer class="foot">
